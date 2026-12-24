@@ -19,31 +19,38 @@ url=f"https://api.brawlstars.com/v1/players/{encode_tag}/battlelog"
 headers={"Authorization":"Bearer "+api_key}
 
 #リクエスト
-res=requests.get(url, headers=headers, timeout=10)
+try:
+    res=requests.get(url, headers=headers, timeout=10)
+except requests.exceptions.RequestException:
+    print("通信できません")
+    raise SystemExit
 
 #中身を取り出す
 data=res.json()
 
+#失敗したら理由を表示して終了
+if res.status_code != 200:
+    print("取得に失敗:",res.status_code,data["reason"])
+    raise SystemExit
+
 #見やすく加工する
 #print(json.dumps(data, indent=2, ensure_ascii=False))
 
-#データを取り出す
+#データを取り出す・勝ったチームを求める
 my_team=None
-battle=data["items"][2]
+battle=data["items"][3]
 teams = battle["battle"]["teams"]
 for team_number, team in enumerate(teams):
     for player in team:
         if player_tag == player["tag"]:
             my_team=team_number
-print(my_team)
+        
 
 #マップの名前
 map_name=battle["event"]["map"]
-print(map_name)
 
 #勝敗
 result=battle["battle"]["result"]
-print(result)
 
 #勝利したチーム
 win=None
@@ -54,4 +61,18 @@ elif result=="defeat":
         win=0
     else:
         win=1
-print(win)
+
+#キャラと勝ち負けを表示
+for team_number, team in enumerate(teams):
+    for player in team:
+        if team_number == win:
+           won=1
+        else:
+            won=0
+        print(player["brawler"]["name"],won)
+        
+        
+        
+
+
+
