@@ -63,14 +63,34 @@ elif result=="defeat":
         win=1
 
 #キャラと勝ち負けを表示
+# for team_number, team in enumerate(teams):
+#     for player in team:
+#         if team_number == win:
+#            won=1
+#         else:
+#             won=0
+#         print(player["brawler"]["id"],won)
+
+#データベースに送るためのデータ作成
+picks=[]
+tags=[]
 for team_number, team in enumerate(teams):
     for player in team:
         if team_number == win:
            won=1
         else:
             won=0
-        print(player["brawler"]["name"],won)
-        
+        pick={"brawler_id": player["brawler"]["id"],"team": team_number,"won":won}
+        picks.append(pick) 
+        tags.append(player["tag"])
+print(picks)  
+
+#playerのidを用いて試合の識別番号を作る
+#上でtagsにプレイヤーのタグがまとめてあるのでそれを加工する
+tags=sorted(tags)
+tags_text="_".join(tags)
+match_id=f"{battle['battleTime']}_{tags_text}"
+print(match_id )
         
         
 
