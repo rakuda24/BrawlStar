@@ -33,66 +33,65 @@ if res.status_code != 200:
     print("取得に失敗:",res.status_code,data["reason"])
     raise SystemExit
 
-#見やすく加工する
-#print(json.dumps(data, indent=2, ensure_ascii=False))
+#def関数にまとめる   
+def parse_battle(battle,player_tag):
 
-#データを取り出す・勝ったチームを求める
-my_team=None
-battle=data["items"][3]
-teams = battle["battle"]["teams"]
-for team_number, team in enumerate(teams):
-    for player in team:
-        if player_tag == player["tag"]:
-            my_team=team_number
-        
+    #データを取り出す・勝ったチームを求める
+    my_team=None
+    teams = battle["battle"]["teams"]
+    for team_number, team in enumerate(teams):
+        for player in team:
+            if player_tag == player["tag"]:
+                my_team=team_number
 
-#マップの名前
-map_name=battle["event"]["map"]
+    #マップの名前・番号も取っておく
+    map_id=battle["event"]["id"]
+    map_name=battle["event"]["map"]
 
-#勝敗
-result=battle["battle"]["result"]
+    #勝敗
+    result=battle["battle"]["result"]
 
-#勝利したチーム
-win=None
-if result=="victory":
-    win=my_team
-elif result=="defeat":
-    if my_team==1:
-        win=0
-    else:
-        win=1
-
-#キャラと勝ち負けを表示
-# for team_number, team in enumerate(teams):
-#     for player in team:
-#         if team_number == win:
-#            won=1
-#         else:
-#             won=0
-#         print(player["brawler"]["id"],won)
-
-#データベースに送るためのデータ作成
-picks=[]
-tags=[]
-for team_number, team in enumerate(teams):
-    for player in team:
-        if team_number == win:
-           won=1
+    #勝利したチーム
+    win=None
+    if result=="victory":
+        win=my_team
+    elif result=="defeat":
+        if my_team==1:
+            win=0
         else:
-            won=0
-        pick={"brawler_id": player["brawler"]["id"],"team": team_number,"won":won}
-        picks.append(pick) 
-        tags.append(player["tag"])
-print(picks)  
+            win=1
 
-#playerのidを用いて試合の識別番号を作る
-#上でtagsにプレイヤーのタグがまとめてあるのでそれを加工する
-tags=sorted(tags)
-tags_text="_".join(tags)
-match_id=f"{battle['battleTime']}_{tags_text}"
-print(match_id )
-        
-        
+    #データベースに送るためのデータ作成
+    picks=[]
+    tags=[]
+    for team_number, team in enumerate(teams):
+        for player in team:
+            if team_number == win:
+                won=1
+            else:
+                won=0
+            pick={"brawler_id": player["brawler"]["id"],"team": team_number,"won":won}
+            picks.append(pick) 
+            tags.append(player["tag"])
 
+    #playerのidを用いて試合の識別番号を作る
+    #上でtagsにプレイヤーのタグがまとめてあるのでそれを加工する
+    tags=sorted(tags)   
+    tags_text="_".join(tags)
+    match_id=f"{battle['battleTime']}_{tags_text}"
 
+    #辞書にして返す
+    parse={
+        "match_id":match_id,
+        "battle_time":battle["battleTime"],
+        "map_id":map_id,
+        "picks":picks
+    }
+    return parse
 
+#送られてきたデータすべてをparse_battleに送る
+matches=[]
+for match in data["items"]:
+    result=parse_battle(match,player_tag)
+    matches.append(result)
+print(len(matches))
