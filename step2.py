@@ -1,3 +1,6 @@
+# グローバルIPを調べる
+# Invoke-RestMethod https://api.ipify.org
+
 import os
 from dotenv import load_dotenv
 from urllib.parse import quote
@@ -92,6 +95,7 @@ def parse_battle(battle,player_tag):
 #送られてきたデータすべてをparse_battleに送る
 matches=[]
 for match in data["items"]:
-    result=parse_battle(match,player_tag)
-    matches.append(result)
+    if match["battle"]["type"]=="soloRanked" and match["battle"]["result"] in ["victory","defeat"]:
+        result=parse_battle(match,player_tag)
+        matches.append(result)
 print(len(matches))
